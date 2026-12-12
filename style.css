@@ -259,7 +259,7 @@ nav .wrap {
 .ticker-track {
   display: inline-flex;
   gap: 36px;
-  animation: slide 45s linear infinite;
+  animation: slide 140s linear infinite;
   padding-left: 36px;
 }
 
@@ -435,7 +435,21 @@ h2 {
   overflow: hidden;
 }
 
+.icon {
+  position: relative;
+}
+
+.icon span {
+  transition: opacity 0.3s;
+}
+
+.icon.has-img span {
+  opacity: 0;
+}
+
 .icon img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
