@@ -48,7 +48,7 @@
 </main>
 
 <script>
-const PROXY = "roproxy.com"; // placeholder: swap for your own proxy domain if needed
+const API = "https://catalyst.YOURSUBDOMAIN.workers.dev"; // placeholder: your worker URL
 
 const formView = document.getElementById("formView");
 const profileView = document.getElementById("profileView");
@@ -62,26 +62,10 @@ const displayName = document.getElementById("displayName");
 const userName = document.getElementById("userName");
 
 async function lookup(name) {
-  const r = await fetch("https://users." + PROXY + "/v1/usernames/users", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ usernames: [name], excludeBannedUsers: false })
-  });
+  const r = await fetch(API + "/api/user?name=" + encodeURIComponent(name));
   if (!r.ok) throw new Error("request");
   const j = await r.json();
-  const u = j.data && j.data[0];
-  if (!u) return null;
-
-  let img = "";
-  try {
-    const t = await fetch("https://thumbnails." + PROXY + "/v1/users/avatar-headshot?userIds=" + u.id + "&size=150x150&format=Png&isCircular=false");
-    if (t.ok) {
-      const tj = await t.json();
-      img = (tj.data && tj.data[0] && tj.data[0].imageUrl) || "";
-    }
-  } catch {}
-
-  return { name: u.name, displayName: u.displayName, img };
+  return j.user || null;
 }
 
 function fail(msg) {
