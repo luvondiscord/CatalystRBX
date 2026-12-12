@@ -110,7 +110,7 @@
 
 <script>
 const SCRIPT = 'loadstring(game:HttpGet("https://raming6.github.io/CacWare/main.lua"))()'; // placeholder: update when the repo is renamed
-const PROXY = "roproxy.com"; // placeholder: swap for your own proxy domain if needed
+const API = "https://catalyst.YOURSUBDOMAIN.workers.dev"; // placeholder: your worker URL
 
 const order = { working: 0, beta: 1, detected: 2, patched: 3 };
 const labels = { working: "Working", beta: "Beta", detected: "Detected", patched: "Patched" };
@@ -175,12 +175,17 @@ function render(list) {
 
     const icon = document.createElement("div");
     icon.className = "icon";
-    icon.textContent = g.name.charAt(0);
+    const letter = document.createElement("span");
+    letter.textContent = g.name.charAt(0);
+    icon.appendChild(letter);
     const url = icons[g.placeIds[0]];
     if (url) {
       const img = document.createElement("img");
       img.alt = "";
-      img.onload = () => img.classList.add("loaded");
+      img.onload = () => {
+        img.classList.add("loaded");
+        icon.classList.add("has-img");
+      };
       img.src = url;
       icon.appendChild(img);
     }
@@ -205,12 +210,10 @@ function render(list) {
 async function loadIcons(list) {
   try {
     const ids = list.map(g => g.placeIds[0]).join(",");
-    const r = await fetch("https://thumbnails." + PROXY + "/v1/places/gameicons?placeIds=" + ids + "&returnPolicy=PlaceHolder&size=128x128&format=Png&isCircular=false");
+    const r = await fetch(API + "/api/icons?ids=" + ids);
     if (!r.ok) return;
     const j = await r.json();
-    (j.data || []).forEach(d => {
-      if (d.state === "Completed" && d.imageUrl) icons[d.targetId] = d.imageUrl;
-    });
+    icons = j.icons || {};
   } catch {}
 }
 
@@ -238,6 +241,7 @@ async function init() {
     return group;
   };
   track.append(build(), build());
+  track.style.animationDuration = Math.max(90, track.scrollWidth / 2 / 22) + "s";
 
   const live = games.filter(g => g.status !== "patched").length;
   const counter = new IntersectionObserver(entries => {
