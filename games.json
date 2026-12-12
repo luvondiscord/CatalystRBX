@@ -1,0 +1,71 @@
+{
+  "updated": "2026-12-12",
+  "games": [
+    {
+      "name": "Destruction Simulator",
+      "placeIds": [2248408710],
+      "status": "working",
+      "description": "Coins, levels, boosts, launcher and bomb mods, and an area destroyer."
+    },
+    {
+      "name": "Sharkbite",
+      "placeIds": [734159876],
+      "status": "working",
+      "description": "Shark and player ESP, auto chest grab, legit auto farm and infinite ammo."
+    },
+    {
+      "name": "Break In",
+      "placeIds": [4620170611],
+      "status": "working",
+      "description": "Kill aura, godmode, item giver, safe unlock and teleports."
+    },
+    {
+      "name": "Survive and Kill the Killers in Area 51",
+      "placeIds": [155382109, 1076129670, 2092166489, 2092167559, 2675280735, 3182083477, 3508248007, 4631179692, 4678052190, 5740483929, 6054929905, 10886353373],
+      "status": "beta",
+      "description": "Weapon modding, silent aim, kill aura, ESP and teleports across every mode."
+    },
+    {
+      "name": "Gun Grounds FFA",
+      "placeIds": [12137249458],
+      "status": "working",
+      "description": "Silent aim, wallbang, gun mods and a view model editor."
+    },
+    {
+      "name": "Natural Disaster Survival",
+      "placeIds": [189707],
+      "status": "working",
+      "description": "Disaster notifier, feather fall, ring parts and teleports."
+    },
+    {
+      "name": "Climb 1000 Stairs",
+      "placeIds": [5702593762],
+      "status": "working",
+      "description": "Instant win, cart control, auto collect and cart driver ESP."
+    },
+    {
+      "name": "Broken Bones IV",
+      "placeIds": [2551991523],
+      "status": "working",
+      "description": "Auto farm with adjustable smash duration and velocity."
+    },
+    {
+      "name": "Flex Your FPS And Ping",
+      "placeIds": [117630334881961],
+      "status": "working",
+      "description": "Spoof the FPS, ping, device and resolution shown to others."
+    },
+    {
+      "name": "Prison Life",
+      "placeIds": [155615604],
+      "status": "detected",
+      "description": "Teleports, auras, vehicle mods and team switching. Currently detected."
+    },
+    {
+      "name": "Garden Horizons",
+      "placeIds": [130594398886540],
+      "status": "patched",
+      "description": "Auto buy, sell and harvest. Patched."
+    }
+  ]
+}

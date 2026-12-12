@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login — Catalyst</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="index.html">
+      <!-- placeholder: swap this diamond for your Catalyst icon -->
+      <span class="mark"></span>
+      Catalyst
+    </a>
+    <a class="btn" href="index.html">Back</a>
+  </div>
+</nav>
+
+<main class="auth">
+  <div class="card">
+    <div id="formView">
+      <h1>Sign in</h1>
+      <p class="lead">Enter your Roblox username to continue.</p>
+      <form id="form" novalidate>
+        <div class="field">
+          <label for="username">Roblox username</label>
+          <input id="username" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" autofocus>
+          <div class="error" id="error" role="alert"></div>
+        </div>
+        <button class="btn primary block" id="submit" type="submit">Continue</button>
+      </form>
+    </div>
+
+    <div id="profileView" hidden>
+      <div class="avatar" id="avatar"><span id="initial"></span></div>
+      <div id="displayName"></div>
+      <div class="mono" id="userName"></div>
+      <button class="btn primary block" type="button">Continue</button>
+      <button class="link" id="reset" type="button">Not you?</button>
+    </div>
+  </div>
+</main>
+
+<script>
+const PROXY = "roproxy.com"; // placeholder: swap for your own proxy domain if needed
+
+const formView = document.getElementById("formView");
+const profileView = document.getElementById("profileView");
+const form = document.getElementById("form");
+const input = document.getElementById("username");
+const submit = document.getElementById("submit");
+const error = document.getElementById("error");
+const avatar = document.getElementById("avatar");
+const initial = document.getElementById("initial");
+const displayName = document.getElementById("displayName");
+const userName = document.getElementById("userName");
+
+async function lookup(name) {
+  const r = await fetch("https://users." + PROXY + "/v1/usernames/users", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ usernames: [name], excludeBannedUsers: false })
+  });
+  if (!r.ok) throw new Error("request");
+  const j = await r.json();
+  const u = j.data && j.data[0];
+  if (!u) return null;
+
+  let img = "";
+  try {
+    const t = await fetch("https://thumbnails." + PROXY + "/v1/users/avatar-headshot?userIds=" + u.id + "&size=150x150&format=Png&isCircular=false");
+    if (t.ok) {
+      const tj = await t.json();
+      img = (tj.data && tj.data[0] && tj.data[0].imageUrl) || "";
+    }
+  } catch {}
+
+  return { name: u.name, displayName: u.displayName, img };
+}
+
+function fail(msg) {
+  error.textContent = msg;
+  input.classList.remove("shake");
+  void input.offsetWidth;
+  input.classList.add("shake");
+}
+
+form.addEventListener("submit", async e => {
+  e.preventDefault();
+  error.textContent = "";
+  const name = input.value.trim();
+
+  if (!/^[A-Za-z0-9_]{3,20}$/.test(name)) {
+    fail("Enter a valid Roblox username.");
+    return;
+  }
+
+  submit.disabled = true;
+  submit.textContent = "Looking up…";
+
+  try {
+    const user = await lookup(name);
+    if (!user) {
+      fail("No Roblox user with that name.");
+    } else {
+      displayName.textContent = user.displayName;
+      userName.textContent = "@" + user.name;
+      initial.textContent = user.displayName.charAt(0).toUpperCase();
+      avatar.querySelectorAll("img").forEach(i => i.remove());
+      if (user.img) {
+        const img = document.createElement("img");
+        img.alt = "";
+        img.onload = () => img.classList.add("loaded");
+        img.src = user.img;
+        avatar.appendChild(img);
+      }
+      formView.hidden = true;
+      profileView.hidden = false;
+      profileView.classList.remove("show");
+      void profileView.offsetWidth;
+      profileView.classList.add("show");
+    }
+  } catch {
+    fail("Couldn't reach Roblox. Try again.");
+  }
+
+  submit.disabled = false;
+  submit.textContent = "Continue";
+});
+
+document.getElementById("reset").addEventListener("click", () => {
+  profileView.hidden = true;
+  formView.hidden = false;
+  input.value = "";
+  input.focus();
+});
+</script>
+</body>
+</html>

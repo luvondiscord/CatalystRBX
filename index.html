@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalyst — Swift. Precise. Refined.</title>
+<meta name="description" content="Catalyst is a Roblox script hub. Swift. Precise. Refined. Formerly CacWare.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="index.html">
+      <!-- placeholder: swap this diamond for your Catalyst icon -->
+      <span class="mark"></span>
+      Catalyst
+    </a>
+    <a class="btn" href="login.html">Login</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="formerly mono">Formerly CacWare</div>
+    <h1>
+      <span class="line"><span>Swift.</span></span>
+      <span class="line"><span>Precise.</span></span>
+      <span class="line"><span>Refined.</span></span>
+    </h1>
+    <p class="sub">A Roblox script hub for the games you actually play. Universal tools everywhere, dedicated modules where they matter.</p>
+    <div class="cta">
+      <button class="btn primary" id="copyBtn" type="button">Copy script</button>
+      <a class="btn" href="#games">Supported games</a>
+    </div>
+  </div>
+</header>
+
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track mono" id="ticker"></div>
+</div>
+
+<section id="features">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div>
+        <div class="eyebrow mono">Features</div>
+        <h2>What's inside.</h2>
+      </div>
+    </div>
+
+    <div class="features">
+      <div class="feature reveal">
+        <div class="num mono">01</div>
+        <h3>Universal toolkit</h3>
+        <p>Aimbot, ESP, tracers and an adjustable FOV circle that work in any game.</p>
+      </div>
+      <div class="feature reveal">
+        <div class="num mono">02</div>
+        <h3>Per-game modules</h3>
+        <p>Dedicated tabs for supported games, loaded only where they apply.</p>
+      </div>
+      <div class="feature reveal">
+        <div class="num mono">03</div>
+        <h3>Server tools</h3>
+        <p>Jump to the largest, fastest, freshest or smallest server in one click.</p>
+      </div>
+      <div class="feature reveal">
+        <div class="num mono">04</div>
+        <h3>Script library</h3>
+        <p>Infinite Yield, Owl Hub and more, one button away.</p>
+      </div>
+      <div class="feature reveal">
+        <div class="num mono">05</div>
+        <h3>Saved configs</h3>
+        <p>Keep your setup and theme, and pick up exactly where you left off.</p>
+      </div>
+    </div>
+
+    <div class="more reveal">And lots more<b>.</b></div>
+  </div>
+</section>
+
+<section id="games">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div>
+        <div class="eyebrow mono"><span id="gameCount">0</span> supported games</div>
+        <h2>Games.</h2>
+      </div>
+      <input class="search" id="search" type="search" placeholder="Search games" autocomplete="off">
+    </div>
+
+    <div class="games-grid" id="grid"></div>
+    <p class="note reveal">Not listed? The Universal tab works in any game.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="tag">Catalyst &mdash; Swift. Precise. <em>Refined.</em></div>
+    <div>
+      Formerly CacWare &nbsp;·&nbsp; <a href="https://discord.gg/UBzw5RuwFQ" target="_blank" rel="noopener">Discord</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+const SCRIPT = 'loadstring(game:HttpGet("https://raming6.github.io/CacWare/main.lua"))()'; // placeholder: update when the repo is renamed
+const PROXY = "roproxy.com"; // placeholder: swap for your own proxy domain if needed
+
+const order = { working: 0, beta: 1, detected: 2, patched: 3 };
+const labels = { working: "Working", beta: "Beta", detected: "Detected", patched: "Patched" };
+const grid = document.getElementById("grid");
+const countEl = document.getElementById("gameCount");
+const search = document.getElementById("search");
+let games = [];
+let icons = {};
+
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add("in");
+      io.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.12 });
+
+document.querySelectorAll(".reveal").forEach((el, i) => {
+  el.style.transitionDelay = (i % 5) * 60 + "ms";
+  io.observe(el);
+});
+
+document.getElementById("copyBtn").addEventListener("click", async e => {
+  const btn = e.currentTarget;
+  try {
+    await navigator.clipboard.writeText(SCRIPT);
+    btn.textContent = "Copied";
+  } catch {
+    btn.textContent = "Copy failed";
+  }
+  setTimeout(() => (btn.textContent = "Copy script"), 1800);
+});
+
+function countUp(el, target) {
+  const start = performance.now();
+  const dur = 900;
+  function tick(now) {
+    const p = Math.min((now - start) / dur, 1);
+    el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
+    if (p < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+function render(list) {
+  grid.innerHTML = "";
+  if (!list.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "No games match that search.";
+    grid.appendChild(empty);
+    return;
+  }
+  list.forEach((g, i) => {
+    const a = document.createElement("a");
+    a.className = "game reveal" + (g.status === "patched" ? " dim" : "");
+    a.href = "https://www.roblox.com/games/" + g.placeIds[0];
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.style.transitionDelay = Math.min(i, 8) * 50 + "ms";
+
+    const icon = document.createElement("div");
+    icon.className = "icon";
+    icon.textContent = g.name.charAt(0);
+    const url = icons[g.placeIds[0]];
+    if (url) {
+      const img = document.createElement("img");
+      img.alt = "";
+      img.onload = () => img.classList.add("loaded");
+      img.src = url;
+      icon.appendChild(img);
+    }
+
+    const body = document.createElement("div");
+    body.className = "game-body";
+    const h = document.createElement("h3");
+    h.textContent = g.name;
+    const p = document.createElement("p");
+    p.textContent = g.description;
+    const s = document.createElement("div");
+    s.className = "status mono " + g.status;
+    s.textContent = labels[g.status] || g.status;
+    body.append(h, p, s);
+
+    a.append(icon, body);
+    grid.appendChild(a);
+    requestAnimationFrame(() => a.classList.add("in"));
+  });
+}
+
+async function loadIcons(list) {
+  try {
+    const ids = list.map(g => g.placeIds[0]).join(",");
+    const r = await fetch("https://thumbnails." + PROXY + "/v1/places/gameicons?placeIds=" + ids + "&returnPolicy=PlaceHolder&size=128x128&format=Png&isCircular=false");
+    if (!r.ok) return;
+    const j = await r.json();
+    (j.data || []).forEach(d => {
+      if (d.state === "Completed" && d.imageUrl) icons[d.targetId] = d.imageUrl;
+    });
+  } catch {}
+}
+
+async function init() {
+  try {
+    const r = await fetch("games.json", { cache: "no-cache" });
+    const j = await r.json();
+    games = (j.games || []).slice().sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9));
+  } catch {
+    grid.innerHTML = '<div class="empty">Could not load the games list.</div>';
+    return;
+  }
+
+  const names = games.map(g => g.name.toUpperCase());
+  const track = document.getElementById("ticker");
+  const build = () => {
+    const group = document.createElement("div");
+    group.style.display = "inline-flex";
+    group.style.gap = "36px";
+    names.forEach(n => {
+      const s = document.createElement("span");
+      s.textContent = n;
+      group.appendChild(s);
+    });
+    return group;
+  };
+  track.append(build(), build());
+
+  const live = games.filter(g => g.status !== "patched").length;
+  const counter = new IntersectionObserver(entries => {
+    if (entries[0].isIntersecting) {
+      countUp(countEl, live);
+      counter.disconnect();
+    }
+  }, { threshold: 0.5 });
+  counter.observe(countEl);
+
+  await loadIcons(games);
+  render(games);
+}
+
+search.addEventListener("input", () => {
+  const q = search.value.trim().toLowerCase();
+  render(games.filter(g => g.name.toLowerCase().includes(q)));
+});
+
+init();
+</script>
+</body>
+</html>
