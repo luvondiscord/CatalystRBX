@@ -6,7 +6,7 @@ local path = folder .. "/Logo.png"
 
 if not isfolder(folder) then makefolder(folder) end
 if not isfile(path) then
-    writefile(path, game:HttpGet("https://raw.githubusercontent.com/luvondiscord/CacWareV1/main/Logo.png"))
+    writefile(path, game:HttpGet("https://raw.githubusercontent.com/luvondiscord/CatalystRBX/main/Logo.png"))
 end
 
 local ICON = getcustomasset(path)
