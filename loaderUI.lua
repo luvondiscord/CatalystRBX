@@ -205,7 +205,7 @@ end)
 
 local done = false
 task.spawn(function()
-	pcall(loadHub)
+	pcall(useless)
 	done = true
 end)
 
