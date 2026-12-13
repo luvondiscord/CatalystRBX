@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard — Catalyst</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="index.html">
+      <!-- placeholder: swap this diamond for your Catalyst icon -->
+      <span class="mark"></span>
+      Catalyst
+    </a>
+    <div class="nav-right">
+      <span class="nav-name mono" id="navName"></span>
+      <button class="btn" id="logout" type="button">Log out</button>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap dash">
+  <div class="profile">
+    <div class="avatar" id="avatar"><span></span></div>
+    <div class="who">
+      <div class="p-name" id="pName"></div>
+      <div class="p-user mono" id="pUser"></div>
+    </div>
+    <div class="badges">
+      <span class="badge mono" id="role" hidden></span>
+      <span class="badge mono" id="presence" hidden></span>
+    </div>
+    <button class="btn" id="refresh" type="button">Refresh</button>
+  </div>
+
+  <div class="notice" id="notice" hidden></div>
+
+  <div class="block">
+    <div class="eyebrow mono">Your stats</div>
+    <div class="stat-grid" id="stats"></div>
+  </div>
+
+  <div class="block">
+    <div class="eyebrow mono">Game history</div>
+    <div class="panel" id="games"></div>
+  </div>
+
+  <div class="block" id="community" hidden>
+    <div class="eyebrow mono">Community</div>
+    <div class="stat-grid" id="globalStats"></div>
+    <div class="cols">
+      <div class="panel"><h3 class="mono">Top games</h3><div id="topGames"></div></div>
+      <div class="panel"><h3 class="mono">Executors</h3><div id="executors"></div></div>
+      <div class="panel"><h3 class="mono">Platforms</h3><div id="platforms"></div></div>
+      <div class="panel"><h3 class="mono">Roles</h3><div id="roles"></div></div>
+    </div>
+    <div class="panel">
+      <h3 class="mono">Executions, last 7 days</h3>
+      <div class="chart" id="chart"></div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="tag">Catalyst &mdash; Swift. Precise. <em>Refined.</em></div>
+    <div>Formerly CacWare</div>
+  </div>
+</footer>
+
+<script>
+const API = "https://catalyst.YOURSUBDOMAIN.workers.dev"; // placeholder: your worker URL
+const KEY = "catalyst_user";
+const $ = id => document.getElementById(id);
+
+let me = readJSON(KEY);
+let cacheKey = "";
+let painted = false;
+let globalPainted = false;
+let loading = false;
+let lastAvatar = null;
+const iconCache = {};
+const iconTried = new Set();
+
+function readJSON(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key));
+  } catch {
+    return null;
+  }
+}
+
+function writeJSON(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {}
+}
+
+const n = x => Number(x).toLocaleString();
+
+function formatTime(seconds) {
+  const s = Math.max(0, Math.floor(seconds || 0));
+  const days = Math.floor(s / 86400);
+  const hrs = Math.floor((s % 86400) / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  return days ? days + "d " + hrs + "h " + mins + "m" : hrs + "h " + mins + "m";
+}
+
+function formatAge(days) {
+  const d = Math.floor(days || 0);
+  const y = Math.floor(d / 365);
+  return y ? y + "y " + (d % 365) + "d" : d + " days";
+}
+
+function ago(t) {
+  const d = Math.max(0, Math.floor(Date.now() / 1000) - t);
+  if (d < 60) return "just now";
+  if (d < 3600) return Math.floor(d / 60) + "m ago";
+  if (d < 86400) return Math.floor(d / 3600) + "h ago";
+  if (d < 2592000) return Math.floor(d / 86400) + "d ago";
+  return new Date(t * 1000).toLocaleDateString();
+}
+
+function dateStr(t) {
+  return new Date(t * 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+
+function countTo(el, target, fmt) {
+  const start = performance.now();
+  const dur = 900;
+  function tick(now) {
+    const p = Math.min((now - start) / dur, 1);
+    el.textContent = fmt(Math.round(target * (1 - Math.pow(1 - p, 3))));
+    if (p < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+function grow(el, pct) {
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      el.style.width = pct + "%";
+    })
+  );
+}
+
+function attachImg(icon, url) {
+  if (icon.querySelector("img")) return;
+  const img = document.createElement("img");
+  img.alt = "";
+  img.onload = () => {
+    img.classList.add("loaded");
+    icon.classList.add("has-img");
+  };
+  img.src = url;
+  icon.appendChild(img);
+}
+
+function makeIcon(name, placeId) {
+  const icon = document.createElement("div");
+  icon.className = "icon";
+  icon.dataset.place = placeId;
+  const letter = document.createElement("span");
+  letter.textContent = name.charAt(0);
+  icon.appendChild(letter);
+  if (iconCache[placeId]) attachImg(icon, iconCache[placeId]);
+  return icon;
+}
+
+function fillIcons() {
+  document.querySelectorAll(".icon[data-place]").forEach(icon => {
+    const url = iconCache[icon.dataset.place];
+    if (url) attachImg(icon, url);
+  });
+}
+
+async function loadIcons(ids) {
+  const need = [...new Set(ids)].filter(id => id && !iconTried.has(String(id)));
+  if (!need.length) return;
+  need.forEach(id => iconTried.add(String(id)));
+  try {
+    const r = await fetch(API + "/api/icons?ids=" + need.slice(0, 50).join(","));
+    if (!r.ok) return;
+    const j = await r.json();
+    Object.assign(iconCache, j.icons || {});
+    fillIcons();
+  } catch {}
+}
+
+function setAvatar(name, img) {
+  const av = $("avatar");
+  av.replaceChildren();
+  const letter = document.createElement("span");
+  letter.textContent = (name || "?").charAt(0).toUpperCase();
+  av.appendChild(letter);
+  if (img) {
+    const im = document.createElement("img");
+    im.alt = "";
+    im.onload = () => im.classList.add("loaded");
+    im.src = img;
+    av.appendChild(im);
+  }
+}
+
+function showNotice(text) {
+  const el = $("notice");
+  el.textContent = text;
+  el.hidden = false;
+}
+
+function hideNotice() {
+  $("notice").hidden = true;
+}
+
+function emptyEl(text) {
+  const el = document.createElement("div");
+  el.className = "empty";
+  el.textContent = text;
+  return el;
+}
+
+function card(def, animate) {
+  const el = document.createElement("div");
+  el.className = "stat";
+  const label = document.createElement("div");
+  label.className = "stat-label mono";
+  label.textContent = def.label;
+  const value = document.createElement("div");
+  value.className = "stat-value";
+  const sub = document.createElement("div");
+  sub.className = "stat-sub";
+  sub.textContent = def.sub || "";
+  if (def.count != null) {
+    if (animate) countTo(value, def.count, def.fmt);
+    else value.textContent = def.fmt(def.count);
+  } else {
+    value.textContent = def.value;
+  }
+  el.append(label, value, sub);
+  return el;
+}
+
+function userDefs(d, none) {
+  const u = d && d.found ? d.user : null;
+  const perf = u && u.hasPerf;
+  const rows = [
+    ["Executions", () => ({ count: u.executions, fmt: n })],
+    ["Total usage", () => ({ count: u.totalTime, fmt: formatTime })],
+    ["Rank", () => ({ count: d.rank, fmt: x => "#" + x, sub: "of " + n(d.totalUsers) + " users" })],
+    ["Games played", () => ({ count: d.gameCount, fmt: n })],
+    ["Avg ping", () => (perf ? { count: u.avgPing, fmt: x => x + "ms" } : { value: "—", sub: "No data yet" })],
+    ["Avg FPS", () => (perf ? { count: u.avgFps, fmt: n } : { value: "—", sub: "No data yet" })],
+    ["Executor", () => ({ value: u.executor })],
+    ["Platform", () => ({ value: u.platform })],
+    ["Version", () => ({ value: u.version || "Unknown" })],
+    ["Account age", () => ({ value: formatAge(u.accountAge) })],
+    ["First seen", () => ({ value: dateStr(u.firstSeen), sub: ago(u.firstSeen) })],
+    [
+      "Last executed",
+      () => (u.lastExecuted ? { value: ago(u.lastExecuted), sub: dateStr(u.lastExecuted) } : { value: "Never" })
+    ]
+  ];
+  return rows.map(([label, build]) => ({ label, ...(u ? build() : { value: none }) }));
+}
+
+function renderProfile(stats) {
+  const profile = stats && stats.profile;
+  if (profile) {
+    me = { id: profile.id, name: profile.name, displayName: profile.displayName, img: profile.img || me.img };
+    writeJSON(KEY, me);
+  }
+
+  $("pName").textContent = me.displayName || me.name;
+  $("pUser").textContent = "@" + me.name;
+  $("navName").textContent = "@" + me.name;
+
+  if (lastAvatar !== me.img) {
+    setAvatar(me.displayName || me.name, me.img);
+    lastAvatar = me.img;
+  }
+
+  const role = $("role");
+  const presence = $("presence");
+  if (stats && stats.found) {
+    role.hidden = false;
+    role.textContent = stats.user.role;
+    role.className = "badge mono " + stats.user.role.toLowerCase();
+    presence.hidden = false;
+    presence.className = "badge mono" + (stats.online ? " online" : "");
+    presence.textContent = stats.online ? "Online now" : "Last seen " + ago(stats.user.lastSeen);
+  } else {
+    role.hidden = true;
+    presence.hidden = true;
+  }
+}
+
+function renderGames(games, emptyText) {
+  const box = $("games");
+  box.replaceChildren();
+  if (!games || !games.length) {
+    box.appendChild(emptyEl(emptyText));
+    return;
+  }
+
+  const max = Math.max(...games.map(g => g.plays), 1);
+  games.forEach(g => {
+    const row = document.createElement("a");
+    row.className = "grow";
+    row.href = "https://www.roblox.com/games/" + g.placeId;
+    row.target = "_blank";
+    row.rel = "noopener";
+
+    const body = document.createElement("div");
+    body.className = "grow-body";
+
+    const top = document.createElement("div");
+    top.className = "grow-top";
+    const name = document.createElement("span");
+    name.textContent = g.name;
+    const plays = document.createElement("span");
+    plays.className = "mono";
+    plays.textContent = n(g.plays) + (g.plays === 1 ? " run" : " runs");
+    top.append(name, plays);
+
+    const bar = document.createElement("div");
+    bar.className = "bar";
+    const fill = document.createElement("i");
+    bar.appendChild(fill);
+
+    const sub = document.createElement("div");
+    sub.className = "grow-sub";
+    sub.textContent = "Last played " + ago(g.lastPlayed);
+
+    body.append(top, bar, sub);
+    row.append(makeIcon(g.name, g.placeId), body);
+    box.appendChild(row);
+    grow(fill, (g.plays / max) * 100);
+  });
+}
+
+function renderUser(stats, animate, placeholder) {
+  renderProfile(stats);
+  $("stats").replaceChildren(...userDefs(stats, placeholder).map(def => card(def, animate)));
+
+  if (!stats) {
+    renderGames(null, placeholder === "…" ? "Loading…" : "Unavailable right now.");
+    return;
+  }
+
+  if (stats.found) {
+    painted = true;
+    renderGames(stats.games, "No games recorded yet.");
+  } else {
+    renderGames(null, "No games recorded yet.");
+    showNotice("No stats yet for @" + me.name + ". Run Catalyst in a game while using this account and they'll show up here.");
+  }
+}
+
+function barList(box, rows) {
+  box.replaceChildren();
+  if (!rows.length) {
+    box.appendChild(emptyEl("No data yet."));
+    return;
+  }
+  const max = Math.max(...rows.map(r => r.value), 1);
+  rows.forEach(r => {
+    const row = document.createElement("div");
+    row.className = "row";
+    const top = document.createElement("div");
+    top.className = "row-top";
+    const label = document.createElement("span");
+    label.textContent = r.label;
+    const value = document.createElement("span");
+    value.className = "mono";
+    value.textContent = n(r.value) + (r.suffix || "");
+    top.append(label, value);
+    const bar = document.createElement("div");
+    bar.className = "bar";
+    const fill = document.createElement("i");
+    bar.appendChild(fill);
+    row.append(top, bar);
+    box.appendChild(row);
+    grow(fill, (r.value / max) * 100);
+  });
+}
+
+function renderChart(days) {
+  const box = $("chart");
+  box.replaceChildren();
+  const max = Math.max(...days.map(d => d.executions), 1);
+  days.forEach((d, i) => {
+    const col = document.createElement("div");
+    col.className = "col";
+    const val = document.createElement("div");
+    val.className = "val mono";
+    val.textContent = d.executions;
+    const track = document.createElement("div");
+    track.className = "track";
+    const bar = document.createElement("div");
+    bar.className = "b" + (i === days.length - 1 ? " today" : "");
+    bar.title = d.day + ": " + d.executions;
+    track.appendChild(bar);
+    const lbl = document.createElement("div");
+    lbl.className = "lbl";
+    lbl.textContent = new Date(d.day + "T00:00:00Z").toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" });
+    col.append(val, track, lbl);
+    box.appendChild(col);
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        bar.style.height = Math.max(2, (d.executions / max) * 100) + "%";
+      })
+    );
+  });
+}
+
+function renderGlobal(g, animate) {
+  $("community").hidden = false;
+  const defs = [
+    { label: "Users", count: g.users, fmt: n },
+    { label: "Online now", count: g.online, fmt: n },
+    { label: "Active 24h", count: g.active24h, fmt: n },
+    { label: "New this week", count: g.new7d, fmt: n },
+    { label: "Executions", count: g.executions, fmt: n },
+    { label: "Total playtime", count: g.totalTime, fmt: formatTime },
+    g.avgPing ? { label: "Avg ping", count: g.avgPing, fmt: x => x + "ms" } : { label: "Avg ping", value: "—" },
+    g.avgFps ? { label: "Avg FPS", count: g.avgFps, fmt: n } : { label: "Avg FPS", value: "—" }
+  ];
+  $("globalStats").replaceChildren(...defs.map(d => card(d, animate)));
+  barList($("topGames"), g.games.map(x => ({ label: x.name, value: x.executions, suffix: " runs" })));
+  barList($("executors"), g.executors.map(x => ({ label: x.label, value: x.n })));
+  barList($("platforms"), g.platforms.map(x => ({ label: x.label, value: x.n })));
+  barList($("roles"), g.roles.map(x => ({ label: x.label, value: x.n })));
+  renderChart(g.days);
+  globalPainted = true;
+}
+
+function getJSON(path) {
+  return fetch(API + path).then(r => {
+    if (!r.ok) throw new Error("http");
+    return r.json();
+  });
+}
+
+async function load(manual) {
+  if (loading) return;
+  loading = true;
+
+  const btn = $("refresh");
+  if (manual) {
+    btn.disabled = true;
+    btn.textContent = "Refreshing…";
+  }
+
+  const [s, g] = await Promise.allSettled([
+    getJSON("/api/stats?name=" + encodeURIComponent(me.name)),
+    getJSON("/api/global")
+  ]);
+
+  const stats = s.status === "fulfilled" ? s.value : null;
+  const glob = g.status === "fulfilled" ? g.value : null;
+  const cache = readJSON(cacheKey) || {};
+
+  if (stats) {
+    hideNotice();
+    renderUser(stats, !painted, "—");
+  } else if (!cache.stats) {
+    renderUser(null, false, "—");
+    showNotice("Couldn't reach the Catalyst server. Try refreshing in a moment.");
+  } else {
+    showNotice("Couldn't reach the Catalyst server. Showing your last saved stats.");
+  }
+
+  if (glob) renderGlobal(glob, !globalPainted);
+
+  if (stats || glob) {
+    writeJSON(cacheKey, { stats: stats || cache.stats || null, glob: glob || cache.glob || null });
+  }
+
+  const ids = stats && stats.found ? stats.games.map(x => x.placeId) : [];
+  loadIcons(ids);
+
+  btn.disabled = false;
+  btn.textContent = "Refresh";
+  loading = false;
+}
+
+function boot() {
+  cacheKey = "catalyst_stats_" + me.name.toLowerCase();
+  const cache = readJSON(cacheKey) || {};
+
+  if (cache.stats) {
+    renderUser(cache.stats, true, "—");
+    loadIcons(cache.stats.found ? cache.stats.games.map(x => x.placeId) : []);
+  } else {
+    renderUser(null, false, "…");
+  }
+  if (cache.glob) renderGlobal(cache.glob, true);
+
+  $("logout").addEventListener("click", () => {
+    try {
+      localStorage.removeItem(KEY);
+      localStorage.removeItem(cacheKey);
+    } catch {}
+    location.href = "login.html";
+  });
+  $("refresh").addEventListener("click", () => load(true));
+
+  setInterval(() => {
+    if (!document.hidden) load(false);
+  }, 60000);
+
+  load(false);
+}
+
+if (!me || !me.name) {
+  location.replace("login.html");
+} else {
+  boot();
+}
+</script>
+</body>
+</html>
