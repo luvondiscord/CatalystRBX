@@ -19,7 +19,7 @@
       <span class="mark"></span>
       Catalyst
     </a>
-    <a class="btn" href="login.html">Login</a>
+    <a class="btn" id="authBtn" href="login.html">Login</a>
   </div>
 </nav>
 
@@ -110,7 +110,7 @@
 
 <script>
 const SCRIPT = 'loadstring(game:HttpGet("https://raming6.github.io/CacWare/main.lua"))()'; // placeholder: update when the repo is renamed
-const API = "https://getcatalyst.lol"; // placeholder: your worker URL
+const API = "https://catalyst.YOURSUBDOMAIN.workers.dev"; // placeholder: your worker URL
 
 const order = { working: 0, beta: 1, detected: 2, patched: 3 };
 const labels = { working: "Working", beta: "Beta", detected: "Detected", patched: "Patched" };
@@ -260,6 +260,15 @@ search.addEventListener("input", () => {
   const q = search.value.trim().toLowerCase();
   render(games.filter(g => g.name.toLowerCase().includes(q)));
 });
+
+try {
+  const saved = JSON.parse(localStorage.getItem("catalyst_user"));
+  if (saved && saved.name) {
+    const authBtn = document.getElementById("authBtn");
+    authBtn.textContent = "Dashboard";
+    authBtn.href = "dashboard.html";
+  }
+} catch {}
 
 init();
 </script>
