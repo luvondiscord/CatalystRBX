@@ -81,16 +81,16 @@ nav .wrap {
 }
 
 .mark {
-  width: 11px;
-  height: 11px;
-  background: var(--red);
-  transform: rotate(45deg);
-  border-radius: 2px;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  display: block;
+  transform: none;
   transition: transform 0.6s var(--ease);
 }
 
 .brand:hover .mark {
-  transform: rotate(225deg);
+  transform: scale(1.08);
 }
 
 .btn {
