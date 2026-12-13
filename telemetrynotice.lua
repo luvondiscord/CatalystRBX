@@ -32,7 +32,7 @@ local SECTIONS = {
 	},
 	{
 		heading = "HOW IT WORKS",
-		body = "When enabled, Catalyst sends an execution event when your script runs and periodic heartbeat updates approximately every 5 minutes.\n\nThis data powers execution history, session activity, and performance statistics through the Catalyst dashboard and supported Discord integrations.",
+		body = "When enabled, Catalyst sends an execution event when Catalyst runs and periodic heartbeat updates approximately every 5 minutes.\n\nThis data powers execution history, session activity, and performance statistics through the Catalyst dashboard and supported Discord integrations.",
 	},
 	{
 		heading = "WHO CAN SEE IT",
