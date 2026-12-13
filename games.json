@@ -66,6 +66,12 @@
       "placeIds": [130594398886540],
       "status": "patched",
       "description": "Auto buy, sell and harvest. Patched."
+    },
+    {
+      "name": "Murder Mystery 2",
+      "placeIds": [142823291],
+      "status": "working",
+      "description": "Murderer and Sheriff features, and much more."
     }
   ]
 }
