@@ -274,12 +274,18 @@ local function button(label, primary, xScale, xOffset)
 	b.Size = UDim2.new(0.5, -34, 0, 42)
 	b.BackgroundColor3 = primary and Color3.new(1, 1, 1) or Color3.fromRGB(24, 24, 28)
 	b.BorderSizePixel = 0
-	b.Font = Enum.Font.GothamBold
-	b.Text = label
-	b.TextSize = 14
-	b.TextColor3 = primary and Color3.new(1, 1, 1) or Color3.fromRGB(190, 190, 198)
+	b.Text = ""
 	b.Parent = card
 	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
+
+	local text = Instance.new("TextLabel")
+	text.BackgroundTransparency = 1
+	text.Size = UDim2.fromScale(1, 1)
+	text.Font = Enum.Font.GothamBold
+	text.Text = label
+	text.TextSize = 14
+	text.TextColor3 = primary and Color3.new(1, 1, 1) or Color3.fromRGB(190, 190, 198)
+	text.Parent = b
 
 	if primary then
 		local g = Instance.new("UIGradient")
@@ -296,13 +302,15 @@ local function button(label, primary, xScale, xOffset)
 	b.MouseEnter:Connect(function()
 		tween(b, 0.2, { Size = UDim2.new(0.5, -30, 0, 44) })
 		if not primary then
-			tween(b, 0.2, { BackgroundColor3 = Color3.fromRGB(34, 34, 40), TextColor3 = Color3.new(1, 1, 1) })
+			tween(b, 0.2, { BackgroundColor3 = Color3.fromRGB(34, 34, 40) })
+			tween(text, 0.2, { TextColor3 = Color3.new(1, 1, 1) })
 		end
 	end)
 	b.MouseLeave:Connect(function()
 		tween(b, 0.2, { Size = UDim2.new(0.5, -34, 0, 42) })
 		if not primary then
-			tween(b, 0.2, { BackgroundColor3 = Color3.fromRGB(24, 24, 28), TextColor3 = Color3.fromRGB(190, 190, 198) })
+			tween(b, 0.2, { BackgroundColor3 = Color3.fromRGB(24, 24, 28) })
+			tween(text, 0.2, { TextColor3 = Color3.fromRGB(190, 190, 198) })
 		end
 	end)
 	return b
