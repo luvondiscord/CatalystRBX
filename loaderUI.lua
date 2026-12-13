@@ -13,6 +13,11 @@ local ICON = getcustomasset(path)
 
 local function useless() end
 
+if isfile("Catalyst/skip_catalyst_loading") then
+	getgenv().cacware_finishedloading = true
+	return
+end
+
 local RED = Color3.fromRGB(220, 38, 52)
 local RED_LIGHT = Color3.fromRGB(255, 82, 94)
 local RED_DARK = Color3.fromRGB(120, 18, 28)
