@@ -41,14 +41,14 @@
       <div class="avatar" id="avatar"><span id="initial"></span></div>
       <div id="displayName"></div>
       <div class="mono" id="userName"></div>
-      <button class="btn primary block" type="button">Continue</button>
+      <button class="btn primary block" id="continue" type="button">Continue</button>
       <button class="link" id="reset" type="button">Not you?</button>
     </div>
   </div>
 </main>
 
 <script>
-const API = "https://getcatalyst.lol";
+const API = "https://catalyst.YOURSUBDOMAIN.workers.dev"; // placeholder: your worker URL
 
 const formView = document.getElementById("formView");
 const profileView = document.getElementById("profileView");
@@ -60,6 +60,14 @@ const avatar = document.getElementById("avatar");
 const initial = document.getElementById("initial");
 const displayName = document.getElementById("displayName");
 const userName = document.getElementById("userName");
+
+const KEY = "catalyst_user";
+let found = null;
+
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY));
+  if (saved && saved.name) location.replace("dashboard.html");
+} catch {}
 
 async function lookup(name) {
   const r = await fetch(API + "/api/user?name=" + encodeURIComponent(name));
@@ -93,6 +101,7 @@ form.addEventListener("submit", async e => {
     if (!user) {
       fail("No Roblox user with that name.");
     } else {
+      found = user;
       displayName.textContent = user.displayName;
       userName.textContent = "@" + user.name;
       initial.textContent = user.displayName.charAt(0).toUpperCase();
@@ -119,10 +128,18 @@ form.addEventListener("submit", async e => {
 });
 
 document.getElementById("reset").addEventListener("click", () => {
+  found = null;
   profileView.hidden = true;
   formView.hidden = false;
   input.value = "";
   input.focus();
+});
+document.getElementById("continue").addEventListener("click", () => {
+  if (!found) return;
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ id: found.id, name: found.name, displayName: found.displayName, img: found.img }));
+  } catch {}
+  location.href = "dashboard.html";
 });
 </script>
 </body>
